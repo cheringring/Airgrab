@@ -11,6 +11,9 @@ from airgrab.config import REQUEST_TIMEOUT
 
 console = Console()
 
+# 프로브는 타입 판별용이라 짧은 타임아웃으로 충분
+PROBE_TIMEOUT = 10
+
 
 class UrlType(Enum):
     CDN_PLUGINS = auto()
@@ -51,7 +54,7 @@ def _probe_nexus(url: str) -> bool:
     try:
         resp = requests.get(
             f"{base}/service/rest/v1/status",
-            timeout=REQUEST_TIMEOUT,
+            timeout=PROBE_TIMEOUT,
         )
         return resp.status_code == 200
     except Exception:
@@ -61,11 +64,11 @@ def _probe_nexus(url: str) -> bool:
 def _probe_url(url: str) -> UrlType:
     """HEAD/GET 요청으로 URL 타입 확정."""
     try:
-        resp = requests.head(url, timeout=REQUEST_TIMEOUT, allow_redirects=True)
+        resp = requests.head(url, timeout=PROBE_TIMEOUT, allow_redirects=True)
     except Exception:
         # HEAD 실패하면 GET으로 재시도
         try:
-            resp = requests.get(url, timeout=REQUEST_TIMEOUT, stream=True)
+            resp = requests.get(url, timeout=PROBE_TIMEOUT, stream=True)
             resp.close()
         except Exception:
             return UrlType.GENERIC_HTTP

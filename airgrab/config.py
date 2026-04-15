@@ -21,3 +21,8 @@ DEFAULT_OUTPUT = {
 MAX_RETRIES = 3
 CHUNK_SIZE = 1024 * 64  # 64 KB
 REQUEST_TIMEOUT = 60
+
+# Rate limiting – 서버 차단 방지
+DOWNLOAD_DELAY = 0.5      # 다운로드 간 대기 (초)
+BACKOFF_FACTOR = 2.0      # 재시도 시 대기 배수 (2s, 4s, 8s)
+MAX_CONCURRENT = 5        # 병렬 요청 최대 수

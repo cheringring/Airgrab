@@ -268,13 +268,43 @@ def fetch_nexus_assets(base_url: str, repo: str) -> list[RemoteFile]:
 # ---------------------------------------------------------------------------
 
 def fetch_generic_index(base_url: str) -> list[RemoteFile]:
-    """Parse a plain HTML directory listing and extract downloadable links."""
+    """Parse a plain HTML directory listing and extract downloadable links.
+
+    1단: 파일이 직접 있으면 바로 수집
+    2단: 디렉토리만 있으면 최신 디렉토리 하나에 들어가서 파일 수집
+    """
     base = base_url.rstrip("/") + "/"
     links = _cdn_index_links(base)
-    files: list[RemoteFile] = []
-    for link in links:
-        if link in ("../", "./") or link.endswith("/"):
-            continue
-        url = urljoin(base, link)
-        files.append(RemoteFile(url=url, filename=link))
-    return files
+
+    # 파일과 디렉토리 분리
+    file_links = [l for l in links if l not in ("../", "./") and not l.endswith("/")]
+    dir_links = [l for l in links if l not in ("../", "./") and l.endswith("/")]
+
+    # 1단: 파일이 있으면 바로 수집
+    if file_links:
+        files: list[RemoteFile] = []
+        for link in file_links:
+            url = urljoin(base, link)
+            filename = url.rstrip("/").rsplit("/", 1)[-1]
+            if filename:
+                files.append(RemoteFile(url=url, filename=filename))
+        return files
+
+    # 2단: 디렉토리만 있으면 최신 버전 디렉토리에 들어감
+    if dir_links:
+        latest = _pick_latest_dir(links)
+        if latest:
+            console.print(f"[cyan]Entering latest directory: {latest}[/cyan]")
+            target = urljoin(base, latest + "/")
+            sub_links = _cdn_index_links(target)
+            files = []
+            for link in sub_links:
+                if link in ("../", "./") or link.endswith("/"):
+                    continue
+                url = urljoin(target, link)
+                filename = url.rstrip("/").rsplit("/", 1)[-1]
+                if filename:
+                    files.append(RemoteFile(url=url, filename=filename))
+            return files
+
+    return []
